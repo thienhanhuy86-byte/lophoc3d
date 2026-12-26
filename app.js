@@ -51,11 +51,12 @@ for (const x of [-11, 11]) {
   mesh(new THREE.CylinderGeometry(.55, .4, 1, 20), '#c56f4a', x, .5, -11.3);
   for (let i = 0; i < 6; i++) ball(.55, i % 2 ? '#3f8f5a' : '#57a86b', x + Math.sin(i * 2) * .4, 1.3 + i * .28, -11.3 + Math.cos(i * 2) * .3);
 }
-box(14, .8, 4, '#7a5234', 0, .4, -9.5);
+box(14, .8, 6, '#7a5234', 0, .4, -8.5);
 box(14.6, 7.8, .2, '#8a6344', 0, 5.6, -12.8);
 const boardMat = new THREE.MeshBasicMaterial({ color: '#2d5a4a', toneMapped: false });
 const board = new THREE.Mesh(new THREE.PlaneGeometry(14, 7.2), boardMat);
 board.position.set(0, 5.6, -12.65); scene.add(board);
+const teacherPos = i => new THREE.Vector3([-4.5, 4.5, -1.6, 1.6, 0][i % 5], .8, -7);
 const seatPos = i => new THREE.Vector3((i % 9 - 4) * 2.5, 0, -4 + Math.floor(i / 9) * 2.8);
 function desk(color, x, z, parent) {
   const top = box(1.8, .14, 1, color, x, .98, z, parent);
@@ -145,9 +146,12 @@ function draw() {
   const live = new Set();
   for (const u of state.users) {
     const g = new THREE.Group(); people.add(g);
-    if (u.teacher) { g.position.set([0, -3, 3, -5.5, 5.5][t % 5], .8, -9); t++; }
+    if (u.teacher) {
+      g.position.copy(teacherPos(t++)); desk('#8a5a3a', 0, 0, g).scale.x = 1.35;
+      box(.85, .12, .7, '#7d2f3a', 0, .55, -.85, g); box(.85, .9, .12, '#7d2f3a', 0, 1.05, -1.2, g);
+    }
     else { g.position.copy(seatPos(u.seat)); desk(u.color, 0, 0, g); }
-    const z = u.teacher ? 0 : .8;
+    const z = u.teacher ? -.8 : .8;
     const own = mode === 'me' && u.id === me;
     if (!own) avatar(g, u.look, z, u.teacher, u.hand);
     let face;
@@ -158,7 +162,7 @@ function draw() {
     }
     if (face && !own) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: face, alphaMap: circle, transparent: true, toneMapped: false }));
-      s.scale.set(1.3, 1.3, 1); s.position.set(0, 3.85, z); g.add(s);
+      s.scale.set(1.3, 1.3, 1); u.teacher ? s.position.set(-1.6, 2.3, z) : s.position.set(0, 3.85, z); g.add(s);
     }
     const n = label((u.hand ? '✋ ' : '') + u.name); n.position.set(0, 2.95, z); if (!own) g.add(n);
     if (u.item === 'flower') { box(.25, .2, .25, '#a5522f', .6, 1.13, 0, g); box(.35, .35, .35, '#3f8f4e', .6, 1.4, 0, g); }
@@ -266,7 +270,7 @@ const teaching = () => $('join').elements.role.value === 't';
 function view(choosing) {
   const w = innerWidth, h = innerHeight, tall = h > w;
   if (choosing) {
-    camera.fov = 55; dispose(); const g = new THREE.Group(); g.position.set(0, .8, -9); people.add(g); avatar(g, myLook(), 0, true);
+    camera.fov = 55; camera.zoom = 1; dispose(); const g = new THREE.Group(); g.position.set(0, .8, -9); people.add(g); avatar(g, myLook(), 0, true);
     camera.position.set(0, 3, -4); camera.lookAt(0, 2.2, -9);
     camera.setViewOffset(w, h, tall ? 0 : -Math.min(150, w * .25), tall ? h * .25 : 0, w, h);
   } else { camera.clearViewOffset(); yaw = pitch = 0; aim(); }
@@ -282,26 +286,37 @@ function aim() {
     camera.fov = Math.max(35, THREE.MathUtils.radToDeg(2 * Math.atan(7.6 / 12.7 / camera.aspect)));
   }
   if (mode === 'me') {
-    if (u.teacher) { const i = state.users.filter(x => x.teacher).indexOf(u); from.set([0, -3, 3, -5.5, 5.5][i % 5], 3, -8.8); to.set(0, 1, 2); }
+    if (u.teacher) { const i = state.users.filter(x => x.teacher).indexOf(u); from = teacherPos(i).add(new THREE.Vector3(0, 2.2, -.9)); to.set(0, 1, 3); }
     else { from = seatPos(u.seat).add(new THREE.Vector3(0, 2.4, 1)); to.set(from.x * .5, 4, -12.7); }
   }
   const d = to.sub(from).normalize(), [maxY, maxP] = limits[mode];
-  yaw = THREE.MathUtils.clamp(yaw, -maxY, maxY); pitch = THREE.MathUtils.clamp(pitch, -maxP, maxP);
+  const extra = (1 - 1 / Math.max(1, camera.zoom)) * .6;
+  yaw = THREE.MathUtils.clamp(yaw, -maxY - extra, maxY + extra); pitch = THREE.MathUtils.clamp(pitch, -maxP - extra, maxP + extra);
   const y = Math.atan2(d.x, d.z) + yaw, p = Math.asin(d.y) + pitch;
   camera.position.copy(from);
   camera.lookAt(from.x + Math.sin(y) * Math.cos(p), from.y + Math.sin(p), from.z + Math.cos(y) * Math.cos(p));
   camera.updateProjectionMatrix();
   for (const b of $('views').children) b.classList.toggle('on', b.dataset.v === mode);
 }
-let last;
-renderer.domElement.addEventListener('pointerdown', e => last = [e.clientX, e.clientY]);
-renderer.domElement.addEventListener('pointermove', e => {
-  if (!last || !e.buttons || !state) return;
-  yaw += (e.clientX - last[0]) * .004; pitch += (e.clientY - last[1]) * .003;
-  last = [e.clientX, e.clientY]; aim();
+const touches = new Map(), el = renderer.domElement;
+const gap = () => { const [p, q] = [...touches.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+const zoomBy = k => { camera.zoom = THREE.MathUtils.clamp(camera.zoom * k, 1, 3.5); aim(); };
+el.addEventListener('pointerdown', e => {
+  el.setPointerCapture(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size > 1) down = null;
 });
+el.addEventListener('pointermove', e => {
+  const old = touches.get(e.pointerId); if (!old || !state) return;
+  const before = touches.size === 2 && gap();
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (before) return zoomBy(gap() / before);
+  if (touches.size > 1) return;
+  yaw += (e.clientX - old[0]) * .004 / camera.zoom; pitch += (e.clientY - old[1]) * .003 / camera.zoom; aim();
+});
+for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => touches.delete(e.pointerId));
+el.addEventListener('wheel', e => { e.preventDefault(); if (state) zoomBy(Math.exp(-e.deltaY * .001)); }, { passive: false });
 $('angle').onclick = () => { $('views').hidden = !$('views').hidden; $('tray').hidden = true; };
-$('views').onclick = e => { const v = e.target.dataset.v; if (!v) return; mode = v; yaw = pitch = 0; $('views').hidden = true; draw(); aim(); };
+$('views').onclick = e => { const v = e.target.dataset.v; if (!v) return; mode = v; yaw = pitch = 0; camera.zoom = 1; $('views').hidden = true; draw(); aim(); };
 $('join').oninput = () => {
   $('key').hidden = !teaching(); $('key').required = teaching();
   try { localStorage.look = JSON.stringify(myLook()); } catch {}
@@ -317,7 +332,7 @@ function react({ id, name, e }) {
   d.style.left = 5 + Math.random() * 25 + '%'; d.onanimationend = () => d.remove(); document.body.append(d);
   const u = state?.users.find(x => x.id === id); if (!u) return;
   const teachers = state.users.filter(x => x.teacher);
-  const p = u.teacher ? new THREE.Vector3([0, -3, 3, -5.5, 5.5][teachers.indexOf(u) % 5], .8, -9) : seatPos(u.seat).add(new THREE.Vector3(0, 0, .8));
+  const p = u.teacher ? teacherPos(teachers.indexOf(u)).add(new THREE.Vector3(0, 0, -.8)) : seatPos(u.seat).add(new THREE.Vector3(0, 0, .8));
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, g => { g.font = '96px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); }), transparent: true, depthTest: false }));
   s.position.set(p.x, p.y + 3.3, p.z); scene.add(s); flying.push({ s, t: performance.now() });
 }
