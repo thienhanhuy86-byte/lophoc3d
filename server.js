@@ -44,6 +44,9 @@ wss.on('connection', ws => {
         // giữ sẵn 1 chỗ cho giáo viên
         if (r.users.size >= r.limit - (teacher || hasTeacher ? 0 : 1)) return send(ws, { t: 'error', text: 'Phòng đã đầy.' });
         u = { ws, id: randomUUID(), name, teacher, seat: teacher ? null : freeSeat(r), color: '#c99a63', item: 'none', hand: false };
+        const l = m.look || {}, pick = (v, a) => a.includes(v) ? v : a[0];
+        u.look = { hair: pick(l.hair, ['short', 'long', 'twin', 'spiky']), outfit: pick(l.outfit, ['uniform', 'sailor', 'hoodie']),
+          hc: color(l.hc) ? l.hc : '#3a2a4a', oc: color(l.oc) ? l.oc : '#3d6fa5' };
         rooms.set(id, r); r.users.set(u.id, u);
         send(ws, { t: 'welcome', id: u.id }); sync(r); await token(r, u); return;
       }

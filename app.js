@@ -94,6 +94,44 @@ function label(text) {
 }
 const circle = canvasTex(128, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.arc(64, 64, 62, 0, 7); g.fill(); });
 const hash = s => [...s].reduce((n, c) => n + c.charCodeAt(0), 0);
+const grad = new THREE.DataTexture(new Uint8Array([130, 200, 255]), 3, 1, THREE.RedFormat); grad.needsUpdate = true;
+const toon = c => new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
+const faceTex = canvasTex(256, 256, g => {
+  const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+  for (const x of [78, 178]) {
+    oval(x, 112, 29, 39, '#241a2e'); oval(x, 114, 23, 33, '#fff'); oval(x, 119, 19, 29, '#3b5bd6'); oval(x, 122, 10, 17, '#141030');
+    oval(x - 8, 103, 8, 10, '#fff'); oval(x + 8, 136, 4, 4, '#fff'); oval(x, 77, 31, 6, '#241a2e');
+    oval(x + (x < 128 ? -20 : 20), 164, 18, 9, '#ff7a9066');
+  }
+  g.strokeStyle = '#8a2f3f'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.arc(128, 164, 17, .5, 2.6); g.stroke();
+});
+function avatar(parent, l, z, front) {
+  const g = new THREE.Group(); g.position.z = z; g.rotation.y = front ? 0 : Math.PI; parent.add(g);
+  const add = (geo, c, x, y, zz) => mesh(geo, toon(c), x, y, zz, g);
+  const orb = (r, c, x, y, zz) => add(new THREE.SphereGeometry(r, 24, 18), c, x, y, zz);
+  const cap = (r, len, c, x, y, zz) => add(new THREE.CapsuleGeometry(r, len, 6, 14), c, x, y, zz);
+  const cone = (r, len, c, x, y, zz) => add(new THREE.ConeGeometry(r, len, 8), c, x, y, zz);
+  const line = m => { const o = new THREE.Mesh(m.geometry.clone(), new THREE.MeshBasicMaterial({ color: '#1b1324', side: THREE.BackSide })); o.scale.setScalar(1.07); m.add(o); };
+  const skin = '#ffdcc4';
+  line(cap(.26, .3, l.oc, 0, 1.2, 0));
+  for (const s of [-1, 1]) {
+    cap(.09, .36, l.oc, s * .35, 1.2, 0).rotation.z = s * .3; orb(.095, skin, s * .44, .9, 0);
+    if (front) { cap(.11, .42, '#2b2d42', s * .14, .5, 0); orb(.14, '#1b1324', s * .14, .14, .06).scale.set(1, .7, 1.4); }
+  }
+  line(orb(.5, skin, 0, 2.02, 0));
+  const f = new THREE.Mesh(new THREE.SphereGeometry(.507, 32, 24, Math.PI / 2 - .9, 1.8, .9, 1.6), new THREE.MeshBasicMaterial({ map: faceTex, transparent: true }));
+  f.position.y = 2.02; g.add(f);
+  const top = add(new THREE.SphereGeometry(.55, 32, 16, 0, Math.PI * 2, 0, 1.2), l.hc, 0, 2.04, 0); top.rotation.x = -.35; line(top);
+  orb(.48, l.hc, 0, 2.04, -.13);
+  for (let i = -2; i <= 2; i++) { const b = cone(.11, .3, l.hc, i * .16, 2.37 - Math.abs(i) * .03, .43 - Math.abs(i) * .05); b.rotation.set(Math.PI - .25, 0, i * .12); }
+  if (l.hair === 'long') cap(.26, .7, l.hc, 0, 1.6, -.34).scale.set(1.7, 1, .6);
+  if (l.hair === 'twin') for (const s of [-1, 1]) { cap(.15, .6, l.hc, s * .66, 1.72, -.1).rotation.z = s * .3; orb(.11, '#ff5d7a', s * .52, 2.2, -.1); }
+  if (l.hair === 'spiky') for (let i = -3; i <= 3; i++) cone(.16, .45, l.hc, i * .13, 2.58 - Math.abs(i) * .07, -.08).rotation.z = -i * .3;
+  if (l.outfit === 'uniform') { box(.3, .1, .06, '#ffffff', 0, 1.48, .25, g); box(.09, .34, .05, '#d63f55', 0, 1.27, .28, g); }
+  if (l.outfit === 'sailor') { box(.5, .2, .08, '#ffffff', 0, 1.42, .23, g); box(.5, .05, .09, '#24345c', 0, 1.36, .24, g); for (const s of [-1, 1]) cone(.08, .2, '#e8455f', s * .09, 1.28, .3).rotation.z = s * 1.57; }
+  if (l.outfit === 'hoodie') { add(new THREE.TorusGeometry(.2, .08, 8, 24), l.oc, 0, 1.48, -.02).rotation.x = 1.57; box(.32, .16, .06, '#ffffff', 0, 1.1, .25, g); }
+}
+const myLook = () => ({ hair: $('hair').value, hc: $('hc').value, outfit: $('outfit').value, oc: $('oc').value });
 const people = new THREE.Group(); scene.add(people);
 function dispose() {
   people.traverse(o => { o.geometry?.dispose(); o.material?.map?.isCanvasTexture && o.material.map.dispose(); o.material?.dispose(); });
@@ -109,14 +147,7 @@ function draw() {
     if (u.teacher) { g.position.set([0, -3, 3, -5.5, 5.5][t % 5], .8, -9); t++; }
     else { g.position.copy(seatPos(u.seat)); desk(u.color, 0, 0, g); }
     const z = u.teacher ? 0 : .8;
-    const k = hash(u.id), shirt = u.teacher ? '#b8434e' : ['#3d6fa5', '#3f8f7a', '#7a5ea8', '#d08a3e'][k % 4];
-    const skin = ['#f1c7a3', '#dca67d', '#f6d3b5'][k % 3], hair = ['#2b1d16', '#5a3a22', '#1d1d24'][k % 3];
-    pill(.34, .45, shirt, 0, 1.15, z, g);
-    for (const s of [-1, 1]) { pill(.11, .45, shirt, s * .43, 1.18, z, g).rotation.z = s * .25; ball(.11, skin, s * .52, .82, z, g); }
-    if (u.teacher) for (const s of [-.16, .16]) pill(.13, .35, '#2f3a45', s, .3, z, g);
-    ball(.36, skin, 0, 1.97, z, g);
-    ball(.39, hair, 0, 2.1, z - (u.teacher ? .1 : -.1), g).scale.y = .82;
-    for (const s of [-.12, .12]) ball(.04, '#222222', s, 1.98, z + (u.teacher ? .34 : -.34), g);
+    avatar(g, u.look, z, u.teacher);
     let face;
     for (const pub of parts.find(p => p.identity === u.id)?.trackPublications.values() || []) {
       if (!pub.track || pub.isMuted || pub.track.kind !== 'video') continue;
@@ -125,9 +156,9 @@ function draw() {
     }
     if (face) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: face, alphaMap: circle, transparent: true, toneMapped: false }));
-      s.scale.set(1.3, 1.3, 1); s.position.set(0, 3.4, z); g.add(s);
+      s.scale.set(1.3, 1.3, 1); s.position.set(0, 3.85, z); g.add(s);
     }
-    const n = label((u.hand ? '✋ ' : '') + u.name); n.position.set(0, 2.65, z); g.add(n);
+    const n = label((u.hand ? '✋ ' : '') + u.name); n.position.set(0, 2.95, z); g.add(n);
     if (u.item === 'flower') { box(.25, .2, .25, '#a5522f', .6, 1.13, 0, g); box(.35, .35, .35, '#3f8f4e', .6, 1.4, 0, g); }
     if (u.item === 'books') ['#c0473a', '#3d6fa5', '#f2c14e'].forEach((c, i) => box(.45, .08, .35, c, .55, 1.07 + i * .08, 0, g));
     if (u.item === 'lamp') { box(.06, .45, .06, '#333333', .65, 1.25, 0, g); box(.3, .18, .3, '#ffe27a', .65, 1.55, 0, g); }
@@ -191,10 +222,10 @@ $('join').onsubmit = e => {
   ws?.close();
   const s = ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
   let reason = 'Mất kết nối. Hãy vào lại.';
-  s.onopen = () => send({ t: 'join', name: $('name').value, room: $('room').value, key: $('key').value });
+  s.onopen = () => send({ t: 'join', name: $('name').value, room: $('room').value, key: teaching() ? $('key').value : '', look: myLook() });
   s.onmessage = async ({ data }) => {
     const m = JSON.parse(data);
-    if (m.t === 'welcome') { me = m.id; $('join').hidden = true; $('bar').hidden = false; }
+    if (m.t === 'welcome') { me = m.id; $('join').hidden = true; $('bar').hidden = false; view(false); }
     if (m.t === 'state') { state = m; ui(); draw(); }
     if (m.t === 'token') media(m).catch(x => alert('Lỗi kết nối âm thanh/hình: ' + x.message));
     if (m.t === 'chat') $('log').append(`${m.name}: ${m.text}\n`);
@@ -204,7 +235,7 @@ $('join').onsubmit = e => {
   s.onclose = () => {
     if (s !== ws) return;
     epoch++; lk?.disconnect(); lk = state = null; dispose();
-    $('join').hidden = false; $('bar').hidden = $('side').hidden = true; $('err').textContent = reason;
+    $('join').hidden = false; $('bar').hidden = $('side').hidden = true; $('err').textContent = reason; view(true);
   };
 };
 $('leave').onclick = () => ws.close();
@@ -226,4 +257,22 @@ renderer.domElement.onpointerup = e => {
 };
 const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
+const teaching = () => $('join').elements.role.value === 't';
+function view(choosing) {
+  const w = innerWidth, h = innerHeight, tall = h > w;
+  if (choosing) {
+    dispose(); const g = new THREE.Group(); g.position.set(0, .8, -9); people.add(g); avatar(g, myLook(), 0, true);
+    camera.position.set(0, 3, -4); controls.target.set(0, 2.2, -9);
+    camera.setViewOffset(w, h, tall ? 0 : -Math.min(150, w * .25), tall ? h * .25 : 0, w, h);
+  } else { camera.clearViewOffset(); camera.position.set(0, 9, 16); controls.target.set(0, 2, -3); }
+  controls.enabled = !choosing; controls.update();
+}
+$('join').oninput = () => {
+  $('key').hidden = !teaching(); $('key').required = teaching();
+  try { localStorage.look = JSON.stringify(myLook()); } catch {}
+  if (!$('join').hidden && !state) view(true);
+};
+try { for (const [k, v] of Object.entries(JSON.parse(localStorage.look))) $(k).value = v; } catch {}
+addEventListener('resize', () => !$('join').hidden && view(true));
+view(true);
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
