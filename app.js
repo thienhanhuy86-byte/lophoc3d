@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Room, RoomEvent } from 'livekit-client';
 
@@ -15,8 +14,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color('#16242f');
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200); camera.position.set(0, 9, 16);
-const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0, 2, -3);
-controls.enableDamping = true; controls.maxPolarAngle = 1.5; controls.maxDistance = 30;
+let mode = 'class', yaw = 0, pitch = 0;
 scene.add(new THREE.HemisphereLight('#fff6e8', '#5a6478', 1.8));
 const sun = new THREE.DirectionalLight('#ffe2b8', 2); sun.position.set(-9, 16, 8); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.001;
@@ -150,18 +148,19 @@ function draw() {
     if (u.teacher) { g.position.set([0, -3, 3, -5.5, 5.5][t % 5], .8, -9); t++; }
     else { g.position.copy(seatPos(u.seat)); desk(u.color, 0, 0, g); }
     const z = u.teacher ? 0 : .8;
-    avatar(g, u.look, z, u.teacher, u.hand);
+    const own = mode === 'me' && u.id === me;
+    if (!own) avatar(g, u.look, z, u.teacher, u.hand);
     let face;
     for (const pub of parts.find(p => p.identity === u.id)?.trackPublications.values() || []) {
       if (!pub.track || pub.isMuted || pub.track.kind !== 'video') continue;
       live.add(pub.track.sid);
       if (pub.source === 'screen_share') screen = videoTex(pub.track); else face = videoTex(pub.track);
     }
-    if (face) {
+    if (face && !own) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: face, alphaMap: circle, transparent: true, toneMapped: false }));
       s.scale.set(1.3, 1.3, 1); s.position.set(0, 3.85, z); g.add(s);
     }
-    const n = label((u.hand ? '✋ ' : '') + u.name); n.position.set(0, 2.95, z); g.add(n);
+    const n = label((u.hand ? '✋ ' : '') + u.name); n.position.set(0, 2.95, z); if (!own) g.add(n);
     if (u.item === 'flower') { box(.25, .2, .25, '#a5522f', .6, 1.13, 0, g); box(.35, .35, .35, '#3f8f4e', .6, 1.4, 0, g); }
     if (u.item === 'books') ['#c0473a', '#3d6fa5', '#f2c14e'].forEach((c, i) => box(.45, .08, .35, c, .55, 1.07 + i * .08, 0, g));
     if (u.item === 'lamp') { box(.06, .45, .06, '#333333', .65, 1.25, 0, g); box(.3, .18, .3, '#ffe27a', .65, 1.55, 0, g); }
@@ -230,7 +229,7 @@ $('join').onsubmit = e => {
   s.onmessage = async ({ data }) => {
     const m = JSON.parse(data);
     if (m.t === 'welcome') { me = m.id; $('join').hidden = true; $('bar').hidden = false; view(false); }
-    if (m.t === 'state') { state = m; ui(); draw(); }
+    if (m.t === 'state') { state = m; ui(); draw(); aim(); }
     if (m.t === 'token') media(m).catch(x => alert('Lỗi kết nối âm thanh/hình: ' + x.message));
     if (m.t === 'react') react(m);
     if (m.t === 'warn') alert(m.text);
@@ -240,7 +239,7 @@ $('join').onsubmit = e => {
   };
   s.onclose = () => {
     if (s !== ws) return;
-    epoch++; lk?.disconnect(); lk = state = null; dispose(); $('tray').hidden = true;
+    epoch++; lk?.disconnect(); lk = state = null; dispose(); $('tray').hidden = $('views').hidden = true;
     $('join').hidden = false; $('bar').hidden = $('side').hidden = true; $('err').textContent = reason; view(true);
   };
 };
@@ -267,19 +266,49 @@ const teaching = () => $('join').elements.role.value === 't';
 function view(choosing) {
   const w = innerWidth, h = innerHeight, tall = h > w;
   if (choosing) {
-    dispose(); const g = new THREE.Group(); g.position.set(0, .8, -9); people.add(g); avatar(g, myLook(), 0, true);
-    camera.position.set(0, 3, -4); controls.target.set(0, 2.2, -9);
+    camera.fov = 55; dispose(); const g = new THREE.Group(); g.position.set(0, .8, -9); people.add(g); avatar(g, myLook(), 0, true);
+    camera.position.set(0, 3, -4); camera.lookAt(0, 2.2, -9);
     camera.setViewOffset(w, h, tall ? 0 : -Math.min(150, w * .25), tall ? h * .25 : 0, w, h);
-  } else { camera.clearViewOffset(); camera.position.set(0, 9, 16); controls.target.set(0, 2, -3); }
-  controls.enabled = !choosing; controls.update();
+  } else { camera.clearViewOffset(); yaw = pitch = 0; aim(); }
 }
+// Vị trí đứng yên, người dùng chỉ xoay đầu trong giới hạn
+const limits = { board: [.35, .2], class: [.6, .25], me: [1.8, .5] };
+function aim() {
+  const u = state?.users.find(x => x.id === me); if (!u) return;
+  let from = new THREE.Vector3(0, 9, 16), to = new THREE.Vector3(0, 2, -3);
+  camera.fov = 55;
+  if (mode === 'board') {
+    from.set(0, 5.6, 0); to.set(0, 5.6, -12.7);
+    camera.fov = Math.max(35, THREE.MathUtils.radToDeg(2 * Math.atan(7.6 / 12.7 / camera.aspect)));
+  }
+  if (mode === 'me') {
+    if (u.teacher) { const i = state.users.filter(x => x.teacher).indexOf(u); from.set([0, -3, 3, -5.5, 5.5][i % 5], 3, -8.8); to.set(0, 1, 2); }
+    else { from = seatPos(u.seat).add(new THREE.Vector3(0, 2.4, 1)); to.set(from.x * .5, 4, -12.7); }
+  }
+  const d = to.sub(from).normalize(), [maxY, maxP] = limits[mode];
+  yaw = THREE.MathUtils.clamp(yaw, -maxY, maxY); pitch = THREE.MathUtils.clamp(pitch, -maxP, maxP);
+  const y = Math.atan2(d.x, d.z) + yaw, p = Math.asin(d.y) + pitch;
+  camera.position.copy(from);
+  camera.lookAt(from.x + Math.sin(y) * Math.cos(p), from.y + Math.sin(p), from.z + Math.cos(y) * Math.cos(p));
+  camera.updateProjectionMatrix();
+  for (const b of $('views').children) b.classList.toggle('on', b.dataset.v === mode);
+}
+let last;
+renderer.domElement.addEventListener('pointerdown', e => last = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!last || !e.buttons || !state) return;
+  yaw += (e.clientX - last[0]) * .004; pitch += (e.clientY - last[1]) * .003;
+  last = [e.clientX, e.clientY]; aim();
+});
+$('angle').onclick = () => { $('views').hidden = !$('views').hidden; $('tray').hidden = true; };
+$('views').onclick = e => { const v = e.target.dataset.v; if (!v) return; mode = v; yaw = pitch = 0; $('views').hidden = true; draw(); aim(); };
 $('join').oninput = () => {
   $('key').hidden = !teaching(); $('key').required = teaching();
   try { localStorage.look = JSON.stringify(myLook()); } catch {}
   if (!$('join').hidden && !state) view(true);
 };
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.look))) $(k).value = v; } catch {}
-addEventListener('resize', () => !$('join').hidden && view(true));
+addEventListener('resize', () => !$('join').hidden ? view(true) : aim());
 view(true);
 const flying = [];
 function react({ id, name, e }) {
@@ -294,7 +323,7 @@ function react({ id, name, e }) {
 }
 $('react').onclick = () => $('tray').hidden = !$('tray').hidden;
 $('tray').onclick = e => { const b = e.target.closest('button'); if (b) { send({ t: 'react', e: b.textContent }); $('tray').hidden = true; } };
-renderer.setAnimationLoop(now => { controls.update();
+renderer.setAnimationLoop(now => {
   people.traverse(o => { if (o.userData.wave) o.rotation.z = -.6 + Math.sin(now / 160) * .25; });
   for (let i = flying.length - 1; i >= 0; i--) {
     const { s, t } = flying[i], k = (performance.now() - t) / 2500;
