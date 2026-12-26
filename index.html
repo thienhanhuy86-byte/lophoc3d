@@ -1,5 +1,5 @@
 <!doctype html><html lang="vi"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lớp học 3D</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;font:14px system-ui,sans-serif;color:#f4f1e8;background:#173b34}
@@ -10,18 +10,21 @@ button{cursor:pointer}button.on{background:#f2c14e;color:#1d2b27}
 #side{position:fixed;top:8px;right:8px;bottom:110px;width:min(280px,80vw);overflow:auto;background:#173b34ee;padding:10px;border-radius:8px}
 #log{white-space:pre-wrap;overflow-wrap:anywhere}.row{display:flex;gap:4px;align-items:center;margin:4px 0}.row span{flex:1}
 [hidden]{display:none!important}
+#bar{bottom:calc(10px + env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);flex-wrap:nowrap;gap:6px;padding:8px;width:max-content;max-width:96vw;overflow-x:auto;border-radius:99px;background:#0f1f2acc;backdrop-filter:blur(14px);border:1px solid #ffffff22;box-shadow:0 8px 30px #0006}
+#bar button,.tool{flex:none;position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#ffffff14;cursor:pointer}
+#bar button.on{background:#e8c473;color:#14222c}#bar #leave{background:#d9534f}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tool input,.tool select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#side,#join input,#join button{border-radius:14px}#side{background:#0f1f2ae6;bottom:80px}
+#join{background:none}#join button{background:#e8c473;color:#14222c;border:0;font-weight:600}
+body{background:#16242f}
 </style>
 <form id="join"><h1>Lớp học 3D</h1>
 <input id="name" placeholder="Tên của bạn" required maxlength="30">
 <input id="room" placeholder="Mã phòng" required maxlength="30">
 <input id="key" type="password" placeholder="Mật khẩu giáo viên (học sinh bỏ trống)">
 <button>Vào lớp</button><div id="err" role="alert"></div></form>
-<div id="bar" hidden>
-<button id="mic">Bật mic</button><button id="cam">Bật camera</button><button id="share">Chia sẻ màn hình</button>
-<button id="hand">Giơ tay</button><button id="panel">Lớp và chat</button>
-<label>Bàn <input type="color" id="color" value="#c99a63"></label>
-<select id="item" aria-label="Đồ trang trí"><option value="none">Không trang trí</option><option value="flower">Chậu cây</option><option value="books">Sách</option><option value="lamp">Đèn bàn</option></select>
-<button id="leave">Rời lớp</button></div>
+<div id="bar" hidden><button id="mic" title="Bật mic" aria-label="Bật mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="cam" title="Bật camera" aria-label="Bật camera"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 10 6-3v10l-6-3"/></svg></button><button id="share" title="Chia sẻ màn hình" aria-label="Chia sẻ màn hình"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 14V8m-3 3 3-3 3 3M8 21h8"/></svg></button><button id="hand" title="Giơ tay" aria-label="Giơ tay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6a1.5 1.5 0 0 1 3 0V4.5a1.5 1.5 0 0 1 3 0V6a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 3 0v6c0 4-3 7-7 7-3 0-4-1-8-8 1-2 3-1 4 1z"/></svg></button><button id="panel" title="Lớp và chat" aria-label="Lớp và chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button><label class="tool" title="Màu bàn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2 0 1-3 2-4s7 1 7-5c0-5-4-9-9-9z"/><path d="M8 9h.01M12 7h.01M16 9h.01"/></svg><input type="color" id="color" value="#c99a63" aria-label="Màu bàn"></label><label class="tool" title="Trang trí"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14h10l-1 7H8zM12 14V7M12 11C7 11 6 8 6 5c4 0 6 2 6 6 0-4 2-6 6-6 0 4-2 6-6 6"/></svg><select id="item" aria-label="Trang trí"><option value="none">Không trang trí</option><option value="flower">Chậu cây</option><option value="books">Sách</option><option value="lamp">Đèn bàn</option></select></label><button id="leave" title="Rời lớp" aria-label="Rời lớp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg></button></div>
 <aside id="side" hidden>
 <div id="admin" hidden><div class="row"><span>Sĩ số tối đa</span><input id="limit" type="number" min="2" max="46" style="width:70px"></div>
 <div class="row"><span>Màu tường, sàn</span><input type="color" id="wall"><input type="color" id="floor"></div></div>
