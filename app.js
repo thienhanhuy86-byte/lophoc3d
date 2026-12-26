@@ -47,7 +47,7 @@ for (const z of [-7, 0, 7]) {
   box(.15, 4.4, 4.4, '#f4efe4', -12.85, 5.4, z); box(.1, 4, 4, glow, -12.74, 5.4, z);
   box(.12, 4, .12, '#f4efe4', -12.66, 5.4, z); box(.12, .12, 4, '#f4efe4', -12.66, 5.4, z);
 }
-for (const x of [-11, 11]) {
+for (const x of [11]) {
   mesh(new THREE.CylinderGeometry(.55, .4, 1, 20), '#c56f4a', x, .5, -11.3);
   for (let i = 0; i < 6; i++) ball(.55, i % 2 ? '#3f8f5a' : '#57a86b', x + Math.sin(i * 2) * .4, 1.3 + i * .28, -11.3 + Math.cos(i * 2) * .3);
 }
@@ -56,7 +56,7 @@ box(14.6, 7.8, .2, '#8a6344', 0, 5.6, -12.8);
 const boardMat = new THREE.MeshBasicMaterial({ color: '#2d5a4a', toneMapped: false });
 const board = new THREE.Mesh(new THREE.PlaneGeometry(14, 7.2), boardMat);
 board.position.set(0, 5.6, -12.65); scene.add(board);
-const teacherPos = i => new THREE.Vector3([-4.5, 4.5, -1.6, 1.6, 0][i % 5], .8, -7);
+const teacherPos = i => new THREE.Vector3([-10, 10, -10, 10, -10][i % 5], 0, [-10.3, -8, -7.5, -5, -4.5][i % 5]);
 const seatPos = i => new THREE.Vector3((i % 9 - 4) * 2.5, 0, -4 + Math.floor(i / 9) * 2.8);
 function desk(color, x, z, parent) {
   const top = box(1.8, .14, 1, color, x, .98, z, parent);
