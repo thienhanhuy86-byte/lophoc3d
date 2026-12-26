@@ -105,7 +105,7 @@ const faceTex = canvasTex(256, 256, g => {
   }
   g.strokeStyle = '#8a2f3f'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.arc(128, 164, 17, .5, 2.6); g.stroke();
 });
-function avatar(parent, l, z, front) {
+function avatar(parent, l, z, front, raised) {
   const g = new THREE.Group(); g.position.z = z; g.rotation.y = front ? 0 : Math.PI; parent.add(g);
   const add = (geo, c, x, y, zz) => mesh(geo, toon(c), x, y, zz, g);
   const orb = (r, c, x, y, zz) => add(new THREE.SphereGeometry(r, 24, 18), c, x, y, zz);
@@ -115,7 +115,10 @@ function avatar(parent, l, z, front) {
   const skin = '#ffdcc4';
   line(cap(.26, .3, l.oc, 0, 1.2, 0));
   for (const s of [-1, 1]) {
-    cap(.09, .36, l.oc, s * .35, 1.2, 0).rotation.z = s * .3; orb(.095, skin, s * .44, .9, 0);
+    if (raised && s === 1) {
+      const arm = new THREE.Group(); arm.position.set(.32, 1.36, 0); arm.userData.wave = true;
+      arm.add(cap(.09, .46, l.oc, 0, .3, 0), orb(.12, skin, 0, .68, 0)); g.add(arm);
+    } else { cap(.09, .36, l.oc, s * .35, 1.2, 0).rotation.z = s * .3; orb(.095, skin, s * .44, .9, 0); }
     if (front) { cap(.11, .42, '#2b2d42', s * .14, .5, 0); orb(.14, '#1b1324', s * .14, .14, .06).scale.set(1, .7, 1.4); }
   }
   line(orb(.5, skin, 0, 2.02, 0));
@@ -147,7 +150,7 @@ function draw() {
     if (u.teacher) { g.position.set([0, -3, 3, -5.5, 5.5][t % 5], .8, -9); t++; }
     else { g.position.copy(seatPos(u.seat)); desk(u.color, 0, 0, g); }
     const z = u.teacher ? 0 : .8;
-    avatar(g, u.look, z, u.teacher);
+    avatar(g, u.look, z, u.teacher, u.hand);
     let face;
     for (const pub of parts.find(p => p.identity === u.id)?.trackPublications.values() || []) {
       if (!pub.track || pub.isMuted || pub.track.kind !== 'video') continue;
@@ -190,7 +193,8 @@ async function media({ url, token }) {
   lk = room; room.startAudio().catch(() => {}); refresh();
 }
 async function toggle(kind) {
-  const p = lk?.localParticipant; if (!p) return;
+  const p = lk?.localParticipant;
+  if (!p) return alert('Chưa kết nối được âm thanh và hình ảnh. Hãy rời lớp rồi vào lại.');
   try {
     lk.startAudio();
     if (kind === 'mic') await p.setMicrophoneEnabled(!p.isMicrophoneEnabled);
@@ -228,13 +232,15 @@ $('join').onsubmit = e => {
     if (m.t === 'welcome') { me = m.id; $('join').hidden = true; $('bar').hidden = false; view(false); }
     if (m.t === 'state') { state = m; ui(); draw(); }
     if (m.t === 'token') media(m).catch(x => alert('Lỗi kết nối âm thanh/hình: ' + x.message));
+    if (m.t === 'react') react(m);
+    if (m.t === 'warn') alert(m.text);
     if (m.t === 'chat') $('log').append(`${m.name}: ${m.text}\n`);
     if (m.t === 'mute') { await lk?.localParticipant.setMicrophoneEnabled(false); buttons(); }
     if (m.t === 'error') { reason = m.text; s.close(); }
   };
   s.onclose = () => {
     if (s !== ws) return;
-    epoch++; lk?.disconnect(); lk = state = null; dispose();
+    epoch++; lk?.disconnect(); lk = state = null; dispose(); $('tray').hidden = true;
     $('join').hidden = false; $('bar').hidden = $('side').hidden = true; $('err').textContent = reason; view(true);
   };
 };
@@ -275,4 +281,23 @@ $('join').oninput = () => {
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.look))) $(k).value = v; } catch {}
 addEventListener('resize', () => !$('join').hidden && view(true));
 view(true);
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+const flying = [];
+function react({ id, name, e }) {
+  const d = document.createElement('div'), n = document.createElement('small');
+  d.className = 'fly'; d.textContent = e; n.textContent = name; d.append(n);
+  d.style.left = 5 + Math.random() * 25 + '%'; d.onanimationend = () => d.remove(); document.body.append(d);
+  const u = state?.users.find(x => x.id === id); if (!u) return;
+  const teachers = state.users.filter(x => x.teacher);
+  const p = u.teacher ? new THREE.Vector3([0, -3, 3, -5.5, 5.5][teachers.indexOf(u) % 5], .8, -9) : seatPos(u.seat).add(new THREE.Vector3(0, 0, .8));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, g => { g.font = '96px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); }), transparent: true, depthTest: false }));
+  s.position.set(p.x, p.y + 3.3, p.z); scene.add(s); flying.push({ s, t: performance.now() });
+}
+$('react').onclick = () => $('tray').hidden = !$('tray').hidden;
+$('tray').onclick = e => { const b = e.target.closest('button'); if (b) { send({ t: 'react', e: b.textContent }); $('tray').hidden = true; } };
+renderer.setAnimationLoop(now => { controls.update();
+  people.traverse(o => { if (o.userData.wave) o.rotation.z = -.6 + Math.sin(now / 160) * .25; });
+  for (let i = flying.length - 1; i >= 0; i--) {
+    const { s, t } = flying[i], k = (performance.now() - t) / 2500;
+    s.position.y += .012; s.scale.setScalar(Math.min(1, k * 6)); s.material.opacity = Math.min(1, 2 - 2 * k);
+    if (k >= 1) { scene.remove(s); s.material.map.dispose(); s.material.dispose(); flying.splice(i, 1); }
+  } renderer.render(scene, camera); });

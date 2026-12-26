@@ -2,7 +2,7 @@ import express from 'express';
 import { createServer } from 'http';
 import { WebSocketServer } from 'ws';
 import { randomUUID } from 'crypto';
-import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
+import { AccessToken, RoomServiceClient, TrackSource } from 'livekit-server-sdk';
 
 const { LIVEKIT_URL: URL_, LIVEKIT_API_KEY: KEY, LIVEKIT_API_SECRET: SECRET, TEACHER_KEY, PORT = 3000 } = process.env;
 if (!URL_ || !KEY || !SECRET || !TEACHER_KEY) throw new Error('Thiếu cấu hình (biến môi trường)');
@@ -22,8 +22,8 @@ const freeSeat = r => [...Array(45).keys()].find(i => ![...r.users.values()].som
 
 async function token(r, u) {
   const at = new AccessToken(KEY, SECRET, { identity: u.id, name: u.name, ttl: '6h' });
-  const src = ['camera', 'microphone'];
-  if (u.teacher) src.push('screen_share', 'screen_share_audio');
+  const src = [TrackSource.CAMERA, TrackSource.MICROPHONE];
+  if (u.teacher) src.push(TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO);
   at.addGrant({ roomJoin: true, room: r.name, canPublishSources: src });
   send(u.ws, { t: 'token', url: URL_, token: await at.toJwt() });
 }
@@ -55,6 +55,7 @@ wss.on('connection', ws => {
           && ![...r.users.values()].some(x => x.seat === m.seat)) u.seat = m.seat;
       else if (m.t === 'decor' && color(m.color) && ITEMS.includes(m.item)) { u.color = m.color; u.item = m.item; }
       else if (m.t === 'hand') u.hand = !u.hand;
+      else if (m.t === 'react') return ['👍', '❤️', '😂', '😮', '👏', '🎉'].includes(m.e) && cast(r, { t: 'react', id: u.id, name: u.name, e: m.e });
       else if (m.t === 'chat') return cast(r, { t: 'chat', name: u.name, text: String(m.text).slice(0, 500) });
       else if (u.teacher) {
         const x = r.users.get(m.id);
@@ -69,7 +70,7 @@ wss.on('connection', ws => {
         } else return;
       } else return;
       sync(r);
-    } catch (e) { console.error(e.message); }
+    } catch (e) { console.error(e.message); send(ws, { t: 'warn', text: 'Máy chủ gặp lỗi: ' + e.message }); }
   });
   ws.on('close', () => {
     if (!u) return;
