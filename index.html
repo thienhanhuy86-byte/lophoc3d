@@ -1,0 +1,31 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lớp học 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;font:14px system-ui,sans-serif;color:#f4f1e8;background:#173b34}
+button,input,select{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid #6f9086;background:#22503f;color:inherit}
+button{cursor:pointer}button.on{background:#f2c14e;color:#1d2b27}
+#join{position:fixed;inset:0;display:grid;place-content:center;gap:10px;width:min(320px,90vw);margin:auto;z-index:3}
+#bar{position:fixed;bottom:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#side{position:fixed;top:8px;right:8px;bottom:110px;width:min(280px,80vw);overflow:auto;background:#173b34ee;padding:10px;border-radius:8px}
+#log{white-space:pre-wrap;overflow-wrap:anywhere}.row{display:flex;gap:4px;align-items:center;margin:4px 0}.row span{flex:1}
+[hidden]{display:none!important}
+</style>
+<form id="join"><h1>Lớp học 3D</h1>
+<input id="name" placeholder="Tên của bạn" required maxlength="30">
+<input id="room" placeholder="Mã phòng" required maxlength="30">
+<input id="key" type="password" placeholder="Mật khẩu giáo viên (học sinh bỏ trống)">
+<button>Vào lớp</button><div id="err" role="alert"></div></form>
+<div id="bar" hidden>
+<button id="mic">Bật mic</button><button id="cam">Bật camera</button><button id="share">Chia sẻ màn hình</button>
+<button id="hand">Giơ tay</button><button id="panel">Lớp và chat</button>
+<label>Bàn <input type="color" id="color" value="#c99a63"></label>
+<select id="item" aria-label="Đồ trang trí"><option value="none">Không trang trí</option><option value="flower">Chậu cây</option><option value="books">Sách</option><option value="lamp">Đèn bàn</option></select>
+<button id="leave">Rời lớp</button></div>
+<aside id="side" hidden>
+<div id="admin" hidden><div class="row"><span>Sĩ số tối đa</span><input id="limit" type="number" min="2" max="46" style="width:70px"></div>
+<div class="row"><span>Màu tường, sàn</span><input type="color" id="wall"><input type="color" id="floor"></div></div>
+<div id="people"></div><hr><div id="log"></div>
+<form id="chat" class="row"><input id="text" placeholder="Nhắn tin" style="flex:1;min-width:0"><button>Gửi</button></form></aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","livekit-client":"https://cdn.jsdelivr.net/npm/livekit-client@2.5.7/dist/livekit-client.esm.mjs"}}</script>
+<script type="module" src="app.js"></script></html>
