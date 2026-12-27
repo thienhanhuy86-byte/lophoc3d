@@ -113,6 +113,10 @@ const faceTex = ({ ec, ey, mo }) => faces[ec + ey + mo] ||= canvasTex(256, 256, 
   if (mo === 'open') oval(128, 178, 9, 12, '#8a3f4f');
 });
 function avatar(parent, l, z, front, raised) {
+  // tóc quá tối sẽ thành một khối đen, nên nâng nhẹ độ sáng
+  const tone = new THREE.Color(l.hc), hsl = tone.getHSL({}, THREE.SRGBColorSpace);
+  if (hsl.l < .2) tone.setHSL(hsl.h || .7, Math.max(hsl.s, .18), .2, THREE.SRGBColorSpace);
+  l = { ...l, hc: '#' + tone.getHexString(THREE.SRGBColorSpace) };
   const g = new THREE.Group(); g.position.z = z; g.rotation.y = front ? 0 : Math.PI; parent.add(g);
   const add = (geo, c, x, y, zz) => mesh(geo, toon(c), x, y, zz, g);
   const orb = (r, c, x, y, zz) => add(new THREE.SphereGeometry(r, 24, 18), c, x, y, zz);
@@ -167,16 +171,24 @@ function avatar(parent, l, z, front, raised) {
   if (B === 'mmessy') for (let i = -3; i <= 3; i++) lock([[i * .07, .49], [i * .11 + .05, .35], [i * .12 + (i % 2 ? .08 : -.04), .19]], .09);
   if (B === 'mside') for (let i = 0; i < 6; i++) lock([[-.26, .46], [-.02 + i * .06, .39 - i * .012], [.22 + i * .045, .25 - i * .025]], .09);
   if (B === 'mmid') for (const s of [-1, 1]) for (let j = 0; j < 3; j++) lock([[s * .03, .5], [s * (.18 + j * .08), .39], [s * (.3 + j * .08), .19 - j * .05]], .095);
-  if (H === 'long' || H === 'wavy') for (let i = -3; i <= 3; i++) {
-    const x = i * .14, w = H === 'wavy' ? .11 : 0, zz = -.48 + Math.abs(i) * .09;
-    lock([[x * .7, .35, zz], [x * 1.3 + w, -.1, zz - .05], [x * 1.35 - w, -.45, zz], [x * 1.4 + w, -.8, zz + .05], [x * 1.3, -1.05, zz + .08]], .17);
-  }
+  // mảng tóc sau gáy liền mượt, pts là [bán kính, độ cao tính từ tâm đầu]
+  const back = (pts, from = .5, span = 1) => {
+    const curve = new THREE.SplineCurve(pts.map(p => new THREE.Vector2(...p)));
+    const m = add(new THREE.LatheGeometry(curve.getPoints(24), 32, Math.PI * from, Math.PI * span), l.hc, 0, 2.02, -.03);
+    m.material.side = THREE.DoubleSide; m.scale.z = .85; return m;
+  };
+  if (H === 'long') back([[.56, .05], [.62, -.4], [.57, -.75], [.6, -1], [.5, -1.08]]);
+  if (H === 'wavy') back([[.56, .05], [.7, -.25], [.56, -.5], [.72, -.76], [.6, -.94], [.66, -1.1]]);
+  if (H === 'short' || H === 'spiky') back([[.575, .08], [.53, -.14], [.4, -.28]], .58, .84);
+  if (H === 'twoblock') back([[.57, .1], [.52, 0], [.46, -.06]], .6, .8);
+  if (H === 'wolf') back([[.575, .08], [.5, -.18], [.46, -.36], [.62, -.5]], .56, .88);
+  if ((H === 'long' || H === 'wavy') && B !== 'side') for (const s of [-1, 1]) lock([[s * .3, .4], [s * .48, -.05], [s * .44, -.45], [s * .4, -.75]], .09);
+  const shine = add(new THREE.SphereGeometry(.588, 32, 4, Math.PI * .15, Math.PI * .7, .62, .09), '#' + tone.clone().lerp(new THREE.Color('#ffffff'), .22).getHexString(), 0, 2.05, 0);
+  shine.rotation.x = -.2; shine.castShadow = false;
   if (H === 'bob') for (let i = -4; i <= 4; i++) { const t = i * .48, x = Math.sin(t), zz = -Math.cos(t); lock([[x * .4, .34, zz * .4], [x * .65, -.1, zz * .6], [x * .42, -.42, zz * .38]], .19); }
   if (H === 'twin') for (const s of [-1, 1]) { for (const d of [-.1, .1]) lock([[s * .48, .2, -.15], [s * (.82 + d), -.2, -.1], [s * (.7 + d), -.95, d]], .17); orb(.12, l.tc, s * .52, 2.24, -.15); }
   if (H === 'pony') { for (const d of [-.14, 0, .14]) lock([[0, .42, -.42], [d, .4, -.86], [d * 2, -.2, -.82], [d, -.85, -.58]], .18); orb(.14, l.tc, 0, 2.46, -.47); }
-  if (H === 'short' || H === 'twoblock') for (let i = -3; i <= 3; i++) lock([[i * .12, .1, -.5 + Math.abs(i) * .08], [i * .14, -.26, -.42 + Math.abs(i) * .08]], .14);
   if (H === 'twoblock') orb(.45, l.hc, 0, 2.38, -.04).scale.set(1.15, .65, 1.15);
-  if (H === 'wolf') for (let i = -4; i <= 4; i++) lock([[i * .1, .15, -.5 + Math.abs(i) * .08], [i * .13, -.3, -.46 + Math.abs(i) * .07], [i * .19, -.62, -.36 + Math.abs(i) * .06]], .14);
   if (H === 'spiky') for (let i = -3; i <= 3; i++) cone(.2, .48, l.hc, i * .14, 2.6 - Math.abs(i) * .07, -.08).rotation.z = -i * .3;
   if (l.outfit === 'aodai') { for (const s of [1, -1]) box(.38, .85, .05, l.oc, 0, .75, s * .26, g); add(new THREE.CylinderGeometry(.16, .18, .14, 16), l.oc, 0, 1.55, 0); }
   if (l.outfit === 'vest') { box(.22, .4, .05, '#ffffff', 0, 1.3, .25, g); box(.07, .3, .04, '#1b1324', 0, 1.26, .29, g); for (const s of [-1, 1]) box(.1, .46, .05, '#252a3d', s * .14, 1.3, .27, g).rotation.z = -s * .2; }
