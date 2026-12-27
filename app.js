@@ -297,10 +297,11 @@ renderer.domElement.onpointerup = e => {
 const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
 const teaching = () => $('join').elements.role.value === 't';
+let spin = 0, preview;
 function view(choosing) {
   const w = innerWidth, h = innerHeight, tall = h > w;
   if (choosing) {
-    camera.fov = 55; camera.zoom = 1; dispose(); const g = new THREE.Group(); g.position.set(0, .8, -9); people.add(g); avatar(g, myLook(), 0, true);
+    camera.fov = 55; camera.zoom = 1; dispose(); const g = new THREE.Group(); g.position.set(0, .8, -9); people.add(g); avatar(g, myLook(), 0, true); g.rotation.y = spin; preview = g;
     camera.position.set(0, 3, -2.8); camera.lookAt(0, 2.1, -9);
     camera.setViewOffset(w, h, tall ? 0 : -Math.min(150, w * .25), tall ? h * .25 : 0, w, h);
   } else { camera.clearViewOffset(); yaw = pitch = 0; aim(); }
@@ -336,7 +337,11 @@ el.addEventListener('pointerdown', e => {
   if (touches.size > 1) down = null;
 });
 el.addEventListener('pointermove', e => {
-  const old = touches.get(e.pointerId); if (!old || !state) return;
+  const old = touches.get(e.pointerId); if (!old) return;
+  if (!state) {
+    spin += (e.clientX - old[0]) * .012; if (preview) preview.rotation.y = spin;
+    touches.set(e.pointerId, [e.clientX, e.clientY]); return;
+  }
   const before = touches.size === 2 && gap();
   touches.set(e.pointerId, [e.clientX, e.clientY]);
   if (before) return zoomBy(gap() / before);
