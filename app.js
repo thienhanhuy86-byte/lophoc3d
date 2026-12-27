@@ -183,8 +183,6 @@ function avatar(parent, l, z, front, raised) {
   if (H === 'twoblock') back([[.57, .1], [.52, 0], [.46, -.06]], .6, .8);
   if (H === 'wolf') back([[.575, .08], [.5, -.18], [.46, -.36], [.62, -.5]], .56, .88);
   if ((H === 'long' || H === 'wavy') && B !== 'side') for (const s of [-1, 1]) lock([[s * .3, .4], [s * .48, -.05], [s * .44, -.45], [s * .4, -.75]], .09);
-  const shine = add(new THREE.SphereGeometry(.588, 32, 4, Math.PI * .15, Math.PI * .7, .62, .09), '#' + tone.clone().lerp(new THREE.Color('#ffffff'), .22).getHexString(), 0, 2.05, 0);
-  shine.rotation.x = -.2; shine.castShadow = false;
   if (H === 'bob') for (let i = -4; i <= 4; i++) { const t = i * .48, x = Math.sin(t), zz = -Math.cos(t); lock([[x * .4, .34, zz * .4], [x * .65, -.1, zz * .6], [x * .42, -.42, zz * .38]], .19); }
   if (H === 'twin') for (const s of [-1, 1]) { for (const d of [-.1, .1]) lock([[s * .48, .2, -.15], [s * (.82 + d), -.2, -.1], [s * (.7 + d), -.95, d]], .17); orb(.12, l.tc, s * .52, 2.24, -.15); }
   if (H === 'pony') { for (const d of [-.14, 0, .14]) lock([[0, .42, -.42], [d, .4, -.86], [d * 2, -.2, -.82], [d, -.85, -.58]], .18); orb(.14, l.tc, 0, 2.46, -.47); }
@@ -215,6 +213,32 @@ const STYLES = {
 const fill = () => { for (const k of ['hair', 'bg']) $(k).replaceChildren(...Object.entries(STYLES[$('sex').value][k]).map(([v, n]) => new Option(n, v))); };
 fill();
 const myLook = () => Object.fromEntries(['sex', 'bg', 'ey', 'mo', 'hair', 'outfit', 'bottom', 'nk', 'acc', 'hc', 'ec', 'oc', 'tc', 'bc', 'kc', 'sc'].map(k => [k, $(k).value]));
+const festive = new THREE.Group(); scene.add(festive);
+let theme = 'none';
+function decorate(kind) {
+  if (kind === theme) return;
+  theme = kind; festive.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); festive.clear();
+  const b = (w, h, d, c, x, y, z) => box(w, h, d, c, x, y, z, festive), o = (r, c, x, y, z) => ball(r, c, x, y, z, festive);
+  const cone = (r, h, c, x, y, z) => mesh(new THREE.ConeGeometry(r, h, 16), c, x, y, z, festive);
+  const colors = ['#e8455f', '#f2c14e', '#3d8fd1', '#57a86b'];
+  if (kind === 'party') {
+    b(24, .04, .04, '#ffffff', 0, 10.5, -12.75);
+    for (let i = 0; i < 24; i++) cone(.3, .6, colors[i % 4], -11.5 + i, 10.2, -12.7).rotation.x = Math.PI;
+    for (const x of [-9, 9]) for (let i = 0; i < 5; i++) { const px = x + Math.sin(i * 2) * .8, py = 6 + (i % 3) * .8; o(.55, colors[i % 4], px, py, -12 + i * .1).scale.y = 1.2; b(.02, 1.5, .02, '#ffffff', px, py - 1.4, -12 + i * .1); }
+  }
+  if (kind === 'noel') {
+    b(.4, 1, .4, '#7a5234', 8.8, .5, -11);
+    for (let i = 0; i < 3; i++) cone(1.5 - i * .35, 1.6, '#2f7a4a', 8.8, 1.7 + i * .9, -11);
+    for (let i = 0; i < 12; i++) { const t = i * 2.4, r = 1.15 - i * .075; o(.13, colors[i % 3], 8.8 + Math.sin(t) * r, 1.3 + i * .24, -11 + Math.cos(t) * r); }
+    o(.25, '#ffd84a', 8.8, 4.55, -11);
+    for (let i = 0; i < 25; i++) o(.12, colors[i % 4], -12 + i, 10.4 - Math.abs(Math.sin(i * .8)) * .35, -12.7);
+  }
+  if (kind === 'tet') {
+    for (const x of [-8.8, -5.5, 5.5, 8.8]) { b(.03, .7, .03, '#f2c14e', x, 10.65, -12.5); o(.55, '#d62f2f', x, 9.9, -12.4).scale.y = .8; b(.5, .1, .5, '#f2c14e', x, 10.33, -12.4); b(.08, .5, .08, '#f2c14e', x, 9.2, -12.4); }
+    b(1, .9, 1, '#a8432f', 8.8, .45, -11); b(.18, 2, .18, '#6b4a38', 8.8, 1.8, -11);
+    for (let i = 0; i < 40; i++) o(.14, '#ffd21f', 8.8 + Math.sin(i * 2.4) * (i % 7) * .2, 2 + i * .065, -11 + Math.cos(i * 2.4) * (i % 5) * .2);
+  }
+}
 const people = new THREE.Group(); scene.add(people);
 function dispose() {
   people.traverse(o => { o.geometry?.dispose(); o.material?.map?.isCanvasTexture && o.material.map.dispose(); o.material?.dispose(); });
@@ -246,6 +270,13 @@ function draw() {
       s.scale.set(1.3, 1.3, 1); u.teacher ? s.position.set(-1.6, 2.3, z) : s.position.set(0, 3.85, z); g.add(s);
     }
     const n = label((u.hand ? '✋ ' : '') + u.name); n.position.set(0, 2.95, z); if (!own) g.add(n);
+    const cone = (r, h, c, x, y, zz) => mesh(new THREE.ConeGeometry(r, h, 16), c, x, y, zz, g);
+    if (u.item === 'cat') { ball(.2, '#f0a95a', .55, 1.22, 0, g); ball(.15, '#f0a95a', .55, 1.47, .05, g); for (const s of [-1, 1]) { cone(.06, .12, '#f0a95a', .55 + s * .09, 1.62, .05); ball(.025, '#222222', .55 + s * .06, 1.49, .19, g); } }
+    if (u.item === 'tea') { mesh(new THREE.CylinderGeometry(.14, .11, .36, 16), '#d9a873', .6, 1.23, 0, g); box(.3, .05, .3, '#ffffff', .6, 1.43, 0, g); box(.035, .25, .035, '#d63f55', .63, 1.55, 0, g); }
+    if (u.item === 'laptop') { box(.65, .04, .45, '#9aa3ad', 0, 1.07, -.05, g); box(.65, .42, .04, '#9aa3ad', 0, 1.29, -.29, g); box(.57, .34, .02, '#6fc3ff', 0, 1.29, -.26, g); }
+    if (u.item === 'bear') { ball(.19, '#a8713f', .58, 1.22, 0, g); ball(.15, '#a8713f', .58, 1.47, 0, g); for (const s of [-1, 1]) { ball(.065, '#a8713f', .58 + s * .12, 1.6, 0, g); ball(.022, '#222222', .58 + s * .055, 1.5, .14, g); } ball(.06, '#e8c9a0', .58, 1.43, .14, g); }
+    if (u.item === 'globe') { box(.26, .05, .26, '#7a5234', .6, 1.08, 0, g); box(.04, .14, .04, '#7a5234', .6, 1.17, 0, g); ball(.2, '#3d8fd1', .6, 1.42, 0, g); ball(.09, '#57a86b', .66, 1.49, .12, g); ball(.08, '#57a86b', .52, 1.36, .14, g); }
+    if (u.item === 'cake') { mesh(new THREE.CylinderGeometry(.24, .24, .2, 20), '#ffd1dc', .55, 1.15, 0, g); mesh(new THREE.CylinderGeometry(.25, .25, .05, 20), '#ffffff', .55, 1.27, 0, g); ball(.06, '#d63f55', .55, 1.34, 0, g); }
     if (u.item === 'flower') { box(.25, .2, .25, '#a5522f', .6, 1.13, 0, g); box(.35, .35, .35, '#3f8f4e', .6, 1.4, 0, g); }
     if (u.item === 'books') ['#c0473a', '#3d6fa5', '#f2c14e'].forEach((c, i) => box(.45, .08, .35, c, .55, 1.07 + i * .08, 0, g));
     if (u.item === 'lamp') { box(.06, .45, .06, '#333333', .65, 1.25, 0, g); box(.3, .18, .3, '#ffe27a', .65, 1.55, 0, g); }
@@ -296,6 +327,7 @@ function ui() {
   $('hand').classList.toggle('on', self.hand);
   $('limit').value = state.limit; $('wall').value = state.wall; $('floor').value = state.floor;
   wallMat.color.set(state.wall); floorMat.color.set(state.floor);
+  $('deco').value = state.deco || 'none'; decorate($('deco').value);
   $('people').replaceChildren(...state.users.map(u => {
     const row = document.createElement('div'), n = document.createElement('span'); row.className = 'row';
     n.textContent = (u.hand ? '✋ ' : '') + u.name + (u.teacher ? ' (giáo viên)' : ''); row.append(n);
@@ -333,7 +365,7 @@ $('hand').onclick = () => send({ t: 'hand' });
 $('panel').onclick = () => $('side').hidden = !$('side').hidden;
 $('color').onchange = $('item').onchange = () => send({ t: 'decor', color: $('color').value, item: $('item').value });
 $('limit').onchange = () => send({ t: 'limit', limit: $('limit').value });
-$('wall').onchange = $('floor').onchange = () => send({ t: 'room', wall: $('wall').value, floor: $('floor').value });
+$('wall').onchange = $('floor').onchange = $('deco').onchange = () => send({ t: 'room', wall: $('wall').value, floor: $('floor').value, deco: $('deco').value });
 $('chat').onsubmit = e => { e.preventDefault(); if ($('text').value.trim()) send({ t: 'chat', text: $('text').value }); $('text').value = ''; };
 
 let down;

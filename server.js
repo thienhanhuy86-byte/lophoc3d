@@ -12,11 +12,11 @@ app.get('/app.js', (q, s) => s.sendFile('app.js', { root: process.cwd() }));
 const http = createServer(app);
 const wss = new WebSocketServer({ server: http, maxPayload: 4096 });
 const rooms = new Map();
-const MAX = 46, ITEMS = ['none', 'flower', 'books', 'lamp'];
+const MAX = 46, ITEMS = ['none', 'flower', 'books', 'lamp', 'cat', 'tea', 'laptop', 'bear', 'globe', 'cake'];
 const color = c => /^#[0-9a-f]{6}$/i.test(c);
 const send = (ws, m) => ws.readyState === 1 && ws.send(JSON.stringify(m));
 const cast = (r, m) => r.users.forEach(u => send(u.ws, m));
-const sync = r => cast(r, { t: 'state', limit: r.limit, wall: r.wall, floor: r.floor,
+const sync = r => cast(r, { t: 'state', limit: r.limit, wall: r.wall, floor: r.floor, deco: r.deco,
   users: [...r.users.values()].map(({ ws, ...u }) => u) });
 const freeSeat = r => [...Array(45).keys()].find(i => ![...r.users.values()].some(u => u.seat === i));
 
@@ -38,7 +38,7 @@ wss.on('connection', ws => {
         const name = String(m.name || '').trim().slice(0, 30), id = String(m.room || '').trim().slice(0, 30);
         if (!name || !id) return send(ws, { t: 'error', text: 'Hãy nhập tên và mã phòng.' });
         if (m.key && m.key !== TEACHER_KEY) return send(ws, { t: 'error', text: 'Sai mật khẩu giáo viên.' });
-        r = rooms.get(id) || { name: id, limit: MAX, wall: '#dbe7e4', floor: '#b98a5a', users: new Map() };
+        r = rooms.get(id) || { name: id, limit: MAX, wall: '#dbe7e4', floor: '#b98a5a', deco: 'none', users: new Map() };
         const teacher = !!m.key;
         const hasTeacher = [...r.users.values()].some(x => x.teacher);
         // giữ sẵn 1 chỗ cho giáo viên
@@ -59,7 +59,7 @@ wss.on('connection', ws => {
       else if (m.t === 'chat') return cast(r, { t: 'chat', name: u.name, text: String(m.text).slice(0, 500) });
       else if (u.teacher) {
         const x = r.users.get(m.id);
-        if (m.t === 'room' && color(m.wall) && color(m.floor)) { r.wall = m.wall; r.floor = m.floor; }
+        if (m.t === 'room' && color(m.wall) && color(m.floor)) { r.wall = m.wall; r.floor = m.floor; if (['none', 'party', 'noel', 'tet'].includes(m.deco)) r.deco = m.deco; }
         else if (m.t === 'limit') r.limit = Math.max(2, r.users.size, Math.min(MAX, Number(m.limit) | 0));
         else if (m.t === 'role' && x && x !== u) {
           x.teacher = !x.teacher; x.seat = x.teacher ? null : freeSeat(r); await token(r, x);
