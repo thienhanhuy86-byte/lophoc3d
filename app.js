@@ -96,13 +96,21 @@ const hash = s => [...s].reduce((n, c) => n + c.charCodeAt(0), 0);
 const grad = new THREE.DataTexture(new Uint8Array([130, 200, 255]), 3, 1, THREE.RedFormat); grad.needsUpdate = true;
 const toon = c => new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
 const faces = {};
-const faceTex = iris => faces[iris] ||= canvasTex(256, 256, g => {
+const faceTex = ({ ec, ey, mo }) => faces[ec + ey + mo] ||= canvasTex(256, 256, g => {
   const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
   for (const x of [78, 178]) {
-    oval(x, 114, 25, 33, '#241a2e'); oval(x, 118, 21, 29, '#fff'); oval(x, 121, 17, 25, iris); oval(x, 124, 8, 13, '#141018');
-    oval(x - 7, 107, 7, 9, '#fff'); oval(x, 84, 29, 5, '#241a2e'); oval(x + (x < 128 ? -20 : 20), 162, 17, 8, '#ff7a9050');
+    g.save(); g.translate(x, 118);
+    g.rotate(ey === 'sharp' ? (x < 128 ? .25 : -.25) : 0); g.scale(1, ey === 'round' ? 1 : ey === 'sharp' ? .7 : .55);
+    oval(0, -4, 25, 33, '#241a2e'); oval(0, 0, 21, 29, '#fff'); oval(0, 3, 17, 25, ec); oval(0, 6, 8, 13, '#141018');
+    oval(-7, -11, 7, 9, '#fff'); oval(0, -34, 29, ey === 'round' ? 5 : 9, '#241a2e'); g.restore();
+    oval(x + (x < 128 ? -20 : 20), 162, 17, 8, '#ff7a9050');
   }
-  g.strokeStyle = '#8a3f4f'; g.lineWidth = 4; g.beginPath(); g.arc(128, 166, 12, .6, 2.5); g.stroke();
+  g.strokeStyle = '#8a3f4f'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath();
+  if (mo === 'smile') g.arc(128, 166, 12, .6, 2.5);
+  if (mo === 'flat') { g.moveTo(118, 176); g.lineTo(138, 176); }
+  if (mo === 'cat') { g.arc(119, 170, 9, .2, 2.9); g.moveTo(146, 172); g.arc(137, 170, 9, .2, 2.9); }
+  g.stroke();
+  if (mo === 'open') oval(128, 178, 9, 12, '#8a3f4f');
 });
 function avatar(parent, l, z, front, raised) {
   const g = new THREE.Group(); g.position.z = z; g.rotation.y = front ? 0 : Math.PI; parent.add(g);
@@ -134,11 +142,15 @@ function avatar(parent, l, z, front, raised) {
     const k = add(geo, dress ? l.oc : l.bc, 0, stand ? .98 - len / 2 : .84, stand ? 0 : .16); if (!stand) k.rotation.x = -1.1;
   }
   line(orb(.5, skin, 0, 2.02, 0));
-  const f = new THREE.Mesh(new THREE.SphereGeometry(.507, 32, 24, Math.PI / 2 - .9, 1.8, .9, 1.6), new THREE.MeshBasicMaterial({ map: faceTex(l.ec), transparent: true }));
+  const f = new THREE.Mesh(new THREE.SphereGeometry(.507, 32, 24, Math.PI / 2 - .9, 1.8, .9, 1.6), new THREE.MeshBasicMaterial({ map: faceTex(l), transparent: true }));
   f.position.y = 2.02; g.add(f);
   const top = add(new THREE.SphereGeometry(.55, 32, 16, 0, Math.PI * 2, 0, 1.2), l.hc, 0, 2.04, 0); top.rotation.x = -.35; line(top);
   orb(.48, l.hc, 0, 2.04, -.13);
-  for (let i = -2; i <= 2; i++) { const b = cone(.11, .3, l.hc, i * .16, 2.37 - Math.abs(i) * .03, .43 - Math.abs(i) * .05); b.rotation.set(Math.PI - .25, 0, i * .12); }
+  const fringe = (x, r, len, tilt) => cone(r, len, l.hc, x, 2.37 - x * x * .25, .46 - x * x * .5).rotation.set(Math.PI - .25, 0, tilt);
+  if (l.bg === 'full') for (let i = -4; i <= 4; i++) fringe(i * .08, .08, .32, 0);
+  if (l.bg === 'thin') for (const x of [-.27, -.09, .09, .27]) fringe(x, .045, .34, x * .3);
+  if (l.bg === 'side') for (let i = 0; i < 5; i++) fringe(i * .12 - .24, .1, .42, .75);
+  if (l.bg === 'middle') for (const s of [-1, 1]) for (let j = 0; j < 3; j++) fringe(s * (.08 + j * .13), .09, .38, -s * .6);
   if (l.hair === 'long') { cap(.26, .95, l.hc, 0, 1.5, -.34).scale.set(1.7, 1, .55); for (const s of [-1, 1]) cap(.09, .75, l.hc, s * .44, 1.68, .08); }
   if (l.hair === 'bob') { cap(.3, .2, l.hc, 0, 1.9, -.2).scale.set(1.8, 1, .9); for (const s of [-1, 1]) cap(.13, .28, l.hc, s * .43, 1.9, .06); }
   if (l.hair === 'wavy') for (let i = 0; i < 6; i++) for (const s of [-1, 0, 1]) orb(.17 - i * .008, l.hc, s * .32 + Math.sin(i * 2.2 + s) * .08, 1.95 - i * .19, s ? -.18 : -.36);
@@ -163,7 +175,7 @@ function avatar(parent, l, z, front, raised) {
   if (l.outfit === 'sailor') { box(.5, .2, .08, '#ffffff', 0, 1.42, .23, g); box(.5, .05, .09, '#24345c', 0, 1.36, .24, g); for (const s of [-1, 1]) cone(.08, .2, '#e8455f', s * .09, 1.28, .3).rotation.z = s * 1.57; }
   if (l.outfit === 'hoodie') { add(new THREE.TorusGeometry(.2, .08, 8, 24), l.oc, 0, 1.48, -.02).rotation.x = 1.57; box(.32, .16, .06, '#ffffff', 0, 1.1, .25, g); }
 }
-const myLook = () => Object.fromEntries(['hair', 'outfit', 'bottom', 'nk', 'acc', 'hc', 'ec', 'oc', 'tc', 'bc', 'kc', 'sc'].map(k => [k, $(k).value]));
+const myLook = () => Object.fromEntries(['bg', 'ey', 'mo', 'hair', 'outfit', 'bottom', 'nk', 'acc', 'hc', 'ec', 'oc', 'tc', 'bc', 'kc', 'sc'].map(k => [k, $(k).value]));
 const people = new THREE.Group(); scene.add(people);
 function dispose() {
   people.traverse(o => { o.geometry?.dispose(); o.material?.map?.isCanvasTexture && o.material.map.dispose(); o.material?.dispose(); });
