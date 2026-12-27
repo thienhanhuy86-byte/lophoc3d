@@ -36,8 +36,9 @@ canvas{touch-action:none}#views{position:fixed;bottom:calc(76px + env(safe-area-
 <input id="room" placeholder="Mã phòng" required maxlength="30">
 <div class="roles"><label><input type="radio" name="role" value="s" checked>Học sinh</label><label><input type="radio" name="role" value="t">Giáo viên</label></div>
 <input id="key" type="password" placeholder="Mật khẩu giáo viên" autocomplete="new-password" hidden>
-<label class="pick">Kiểu tóc<select id="hair"><option value="short">Ngắn</option><option value="bob">Bob</option><option value="long">Dài thẳng</option><option value="wavy">Dài xoăn</option><option value="twin">Hai bím</option><option value="spiky">Dựng</option></select></label>
-<label class="pick">Kiểu mái<select id="bg"><option value="full">Mái ngố</option><option value="thin">Mái thưa</option><option value="side">Mái lệch</option><option value="middle">Rẽ ngôi</option><option value="none">Không mái</option></select></label>
+<label class="pick">Dáng tóc<select id="sex"><option value="f">Nữ</option><option value="m">Nam</option></select></label>
+<label class="pick">Kiểu tóc<select id="hair"></select></label>
+<label class="pick">Kiểu mái<select id="bg"></select></label>
 <label class="pick">Kiểu mắt<select id="ey"><option value="round">Tròn</option><option value="sleepy">Lờ đờ</option><option value="sharp">Sắc</option></select></label>
 <label class="pick">Miệng<select id="mo"><option value="smile">Cười</option><option value="flat">Bình thản</option><option value="open">Há</option><option value="cat">Mèo</option></select></label>
 <label class="pick">Áo<select id="outfit"><option value="blazer">Blazer</option><option value="cardigan">Cardigan</option><option value="shirt">Sơ mi</option><option value="gakuran">Cổ đứng</option><option value="hoodie">Hoodie</option><option value="sailor">Thủy thủ</option><option value="vest">Vest</option><option value="aodai">Áo dài</option><option value="sport">Thể thao</option><option value="dress">Váy liền</option></select></label>

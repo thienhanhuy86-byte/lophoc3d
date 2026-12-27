@@ -144,18 +144,40 @@ function avatar(parent, l, z, front, raised) {
   line(orb(.5, skin, 0, 2.02, 0));
   const f = new THREE.Mesh(new THREE.SphereGeometry(.507, 32, 24, Math.PI / 2 - .9, 1.8, .9, 1.6), new THREE.MeshBasicMaterial({ map: faceTex(l), transparent: true }));
   f.position.y = 2.02; g.add(f);
-  const top = add(new THREE.SphereGeometry(.55, 32, 16, 0, Math.PI * 2, 0, 1.2), l.hc, 0, 2.04, 0); top.rotation.x = -.35; line(top);
-  orb(.48, l.hc, 0, 2.04, -.13);
-  const fringe = (x, r, len, tilt) => cone(r, len, l.hc, x, 2.37 - x * x * .25, .46 - x * x * .5).rotation.set(Math.PI - .25, 0, tilt);
-  if (l.bg === 'full') for (let i = -4; i <= 4; i++) fringe(i * .08, .08, .32, 0);
-  if (l.bg === 'thin') for (const x of [-.27, -.09, .09, .27]) fringe(x, .045, .34, x * .3);
-  if (l.bg === 'side') for (let i = 0; i < 5; i++) fringe(i * .12 - .24, .1, .42, .75);
-  if (l.bg === 'middle') for (const s of [-1, 1]) for (let j = 0; j < 3; j++) fringe(s * (.08 + j * .13), .09, .38, -s * .6);
-  if (l.hair === 'long') { cap(.26, .95, l.hc, 0, 1.5, -.34).scale.set(1.7, 1, .55); for (const s of [-1, 1]) cap(.09, .75, l.hc, s * .44, 1.68, .08); }
-  if (l.hair === 'bob') { cap(.3, .2, l.hc, 0, 1.9, -.2).scale.set(1.8, 1, .9); for (const s of [-1, 1]) cap(.13, .28, l.hc, s * .43, 1.9, .06); }
-  if (l.hair === 'wavy') for (let i = 0; i < 6; i++) for (const s of [-1, 0, 1]) orb(.17 - i * .008, l.hc, s * .32 + Math.sin(i * 2.2 + s) * .08, 1.95 - i * .19, s ? -.18 : -.36);
-  if (l.hair === 'twin') for (const s of [-1, 1]) { cap(.15, .6, l.hc, s * .66, 1.72, -.1).rotation.z = s * .3; orb(.11, '#ff5d7a', s * .52, 2.2, -.1); }
-  if (l.hair === 'spiky') for (let i = -3; i <= 3; i++) cone(.16, .45, l.hc, i * .13, 2.58 - Math.abs(i) * .07, -.08).rotation.z = -i * .3;
+  // lọn tóc cong, thuôn nhọn ở đuôi; y tính từ tâm đầu
+  const lock = (pts, r) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, zz]) => new THREE.Vector3(x, y + 2.02, zz ?? Math.sqrt(Math.max(.02, .31 - x * x - y * y)))));
+    const geo = new THREE.TubeGeometry(curve, 14, r, 8), p = geo.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i <= 14; i++) {
+      const c = curve.getPointAt(i / 14), k = 1 - .9 * (i / 14) ** 2;
+      for (let j = 0; j <= 8; j++) { const n = i * 9 + j; v.fromBufferAttribute(p, n).sub(c).multiplyScalar(k).add(c); p.setXYZ(n, v.x, v.y, v.z); }
+    }
+    return add(geo, l.hc, 0, 0, 0);
+  };
+  const top = add(new THREE.SphereGeometry(.575, 32, 16, 0, Math.PI * 2, 0, 1.2), l.hc, 0, 2.05, 0); top.rotation.x = -.35; line(top);
+  orb(.54, l.hc, 0, 2.05, -.11);
+  const H = l.hair, B = l.bg;
+  if (B === 'soft') for (const x of [-.3, -.19, -.08, .04, .16, .28]) lock([[x * .4, .48], [x * .9, .32], [x * 1.08, .13]], .065);
+  if (B === 'round') for (let i = -5; i <= 5; i++) lock([[i * .045, .49], [i * .075, .32], [i * .068, .14]], .075);
+  if (B === 'side') {
+    for (let i = 0; i < 6; i++) lock([[-.14, .5], [.04 + i * .05, .37 - i * .025], [.2 + i * .05, .2 - i * .07]], .085);
+    for (const s of [-1, 1]) lock([[s * .2, .46], [s * .44, .12], [s * .47, -.2], [s * .39, -.5]], .1);
+  }
+  if (B === 'curtain') for (const s of [-1, 1]) for (let j = 0; j < 4; j++) lock([[s * .02, .5], [s * (.15 + j * .05), .37 - j * .03], [s * (.34 + j * .04), .14 - j * .1]], .08);
+  if (B === 'mmessy') for (let i = -3; i <= 3; i++) lock([[i * .07, .49], [i * .11 + .05, .35], [i * .12 + (i % 2 ? .08 : -.04), .19]], .09);
+  if (B === 'mside') for (let i = 0; i < 6; i++) lock([[-.26, .46], [-.02 + i * .06, .39 - i * .012], [.22 + i * .045, .25 - i * .025]], .09);
+  if (B === 'mmid') for (const s of [-1, 1]) for (let j = 0; j < 3; j++) lock([[s * .03, .5], [s * (.18 + j * .08), .39], [s * (.3 + j * .08), .19 - j * .05]], .095);
+  if (H === 'long' || H === 'wavy') for (let i = -3; i <= 3; i++) {
+    const x = i * .14, w = H === 'wavy' ? .11 : 0, zz = -.48 + Math.abs(i) * .09;
+    lock([[x * .7, .35, zz], [x * 1.3 + w, -.1, zz - .05], [x * 1.35 - w, -.45, zz], [x * 1.4 + w, -.8, zz + .05], [x * 1.3, -1.05, zz + .08]], .17);
+  }
+  if (H === 'bob') for (let i = -4; i <= 4; i++) { const t = i * .48, x = Math.sin(t), zz = -Math.cos(t); lock([[x * .4, .34, zz * .4], [x * .65, -.1, zz * .6], [x * .42, -.42, zz * .38]], .19); }
+  if (H === 'twin') for (const s of [-1, 1]) { for (const d of [-.1, .1]) lock([[s * .48, .2, -.15], [s * (.82 + d), -.2, -.1], [s * (.7 + d), -.95, d]], .17); orb(.12, l.tc, s * .52, 2.24, -.15); }
+  if (H === 'pony') { for (const d of [-.14, 0, .14]) lock([[0, .42, -.42], [d, .4, -.86], [d * 2, -.2, -.82], [d, -.85, -.58]], .18); orb(.14, l.tc, 0, 2.46, -.47); }
+  if (H === 'short' || H === 'twoblock') for (let i = -3; i <= 3; i++) lock([[i * .12, .1, -.5 + Math.abs(i) * .08], [i * .14, -.26, -.42 + Math.abs(i) * .08]], .14);
+  if (H === 'twoblock') orb(.45, l.hc, 0, 2.38, -.04).scale.set(1.15, .65, 1.15);
+  if (H === 'wolf') for (let i = -4; i <= 4; i++) lock([[i * .1, .15, -.5 + Math.abs(i) * .08], [i * .13, -.3, -.46 + Math.abs(i) * .07], [i * .19, -.62, -.36 + Math.abs(i) * .06]], .14);
+  if (H === 'spiky') for (let i = -3; i <= 3; i++) cone(.2, .48, l.hc, i * .14, 2.6 - Math.abs(i) * .07, -.08).rotation.z = -i * .3;
   if (l.outfit === 'aodai') { for (const s of [1, -1]) box(.38, .85, .05, l.oc, 0, .75, s * .26, g); add(new THREE.CylinderGeometry(.16, .18, .14, 16), l.oc, 0, 1.55, 0); }
   if (l.outfit === 'vest') { box(.22, .4, .05, '#ffffff', 0, 1.3, .25, g); box(.07, .3, .04, '#1b1324', 0, 1.26, .29, g); for (const s of [-1, 1]) box(.1, .46, .05, '#252a3d', s * .14, 1.3, .27, g).rotation.z = -s * .2; }
   if (l.outfit === 'sport') { box(.46, .09, .06, '#ffffff', 0, 1.34, .25, g); box(.06, .5, .06, '#ffffff', 0, 1.18, .27, g); for (const s of [-1, 1]) add(new THREE.TorusGeometry(.1, .025, 6, 16), '#ffffff', s * .39, 1.08, 0).rotation.x = 1.57; }
@@ -175,7 +197,12 @@ function avatar(parent, l, z, front, raised) {
   if (l.outfit === 'sailor') { box(.5, .2, .08, '#ffffff', 0, 1.42, .23, g); box(.5, .05, .09, '#24345c', 0, 1.36, .24, g); for (const s of [-1, 1]) cone(.08, .2, '#e8455f', s * .09, 1.28, .3).rotation.z = s * 1.57; }
   if (l.outfit === 'hoodie') { add(new THREE.TorusGeometry(.2, .08, 8, 24), l.oc, 0, 1.48, -.02).rotation.x = 1.57; box(.32, .16, .06, '#ffffff', 0, 1.1, .25, g); }
 }
-const myLook = () => Object.fromEntries(['bg', 'ey', 'mo', 'hair', 'outfit', 'bottom', 'nk', 'acc', 'hc', 'ec', 'oc', 'tc', 'bc', 'kc', 'sc'].map(k => [k, $(k).value]));
+const STYLES = {
+  f: { hair: { long: 'Dài thẳng', wavy: 'Dài xoăn', bob: 'Bob cúp', twin: 'Hai bím', pony: 'Đuôi ngựa' }, bg: { side: 'Side bangs', soft: 'Mái thưa', round: 'Mái ngố cong', curtain: 'Mái bay', none: 'Không mái' } },
+  m: { hair: { short: 'Ngắn', twoblock: 'Two block', wolf: 'Wolf cut', spiky: 'Dựng' }, bg: { mmessy: 'Mái rối', mside: 'Mái lệch', mmid: 'Rẽ ngôi', none: 'Không mái' } } };
+const fill = () => { for (const k of ['hair', 'bg']) $(k).replaceChildren(...Object.entries(STYLES[$('sex').value][k]).map(([v, n]) => new Option(n, v))); };
+fill();
+const myLook = () => Object.fromEntries(['sex', 'bg', 'ey', 'mo', 'hair', 'outfit', 'bottom', 'nk', 'acc', 'hc', 'ec', 'oc', 'tc', 'bc', 'kc', 'sc'].map(k => [k, $(k).value]));
 const people = new THREE.Group(); scene.add(people);
 function dispose() {
   people.traverse(o => { o.geometry?.dispose(); o.material?.map?.isCanvasTexture && o.material.map.dispose(); o.material?.dispose(); });
@@ -364,12 +391,13 @@ for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => touc
 el.addEventListener('wheel', e => { e.preventDefault(); if (state) zoomBy(Math.exp(-e.deltaY * .001)); }, { passive: false });
 $('angle').onclick = () => { $('views').hidden = !$('views').hidden; $('tray').hidden = true; };
 $('views').onclick = e => { const v = e.target.dataset.v; if (!v) return; mode = v; yaw = pitch = 0; camera.zoom = 1; $('views').hidden = true; draw(); aim(); };
-$('join').oninput = () => {
+$('join').oninput = e => {
+  if (e.target.id === 'sex') fill();
   $('key').hidden = !teaching(); $('key').required = teaching();
   try { localStorage.look = JSON.stringify(myLook()); } catch {}
   if (!$('join').hidden && !state) view(true);
 };
-try { for (const [k, v] of Object.entries(JSON.parse(localStorage.look))) $(k).value = v; } catch {}
+try { const saved = JSON.parse(localStorage.look); $('sex').value = saved.sex || 'f'; fill(); for (const [k, v] of Object.entries(saved)) $(k).value = v; } catch {}
 for (const s of $('join').querySelectorAll('select')) if (s.selectedIndex < 0) s.selectedIndex = 0;
 addEventListener('resize', () => !$('join').hidden ? view(true) : aim());
 view(true);
