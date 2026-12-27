@@ -45,8 +45,8 @@ wss.on('connection', ws => {
         if (r.users.size >= r.limit - (teacher || hasTeacher ? 0 : 1)) return send(ws, { t: 'error', text: 'Phòng đã đầy.' });
         u = { ws, id: randomUUID(), name, teacher, seat: teacher ? null : freeSeat(r), color: '#c99a63', item: 'none', hand: false };
         const l = m.look || {}, pick = (v, a) => a.includes(v) ? v : a[0];
-        u.look = { hair: pick(l.hair, ['short', 'long', 'twin', 'spiky']), outfit: pick(l.outfit, ['uniform', 'sailor', 'hoodie']),
-          hc: color(l.hc) ? l.hc : '#3a2a4a', oc: color(l.oc) ? l.oc : '#3d6fa5' };
+        u.look = { hair: pick(l.hair, ['short', 'bob', 'long', 'wavy', 'twin', 'spiky']), outfit: pick(l.outfit, ['blazer', 'cardigan', 'shirt', 'gakuran', 'hoodie', 'sailor', 'vest', 'aodai', 'sport', 'dress']), bottom: pick(l.bottom, ['pleated', 'long', 'pants', 'shorts']), nk: pick(l.nk, ['tie', 'bow', 'none']), acc: pick(l.acc, ['none', 'glasses', 'cat', 'cap', 'bow']),
+          hc: color(l.hc) ? l.hc : '#2b2326', ec: color(l.ec) ? l.ec : '#5a6b8c', oc: color(l.oc) ? l.oc : '#2f3a45', tc: color(l.tc) ? l.tc : '#a83242', bc: color(l.bc) ? l.bc : '#343d49', kc: color(l.kc) ? l.kc : '#f2f2f2', sc: color(l.sc) ? l.sc : '#6b4a38' };
         rooms.set(id, r); r.users.set(u.id, u);
         send(ws, { t: 'welcome', id: u.id }); sync(r); await token(r, u); return;
       }
