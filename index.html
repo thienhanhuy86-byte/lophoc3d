@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Trần Phú online room</title>
+<title>Lớp học 3D</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;font:14px system-ui,sans-serif;color:#f4f1e8;background:#173b34}
 button,input,select{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid #6f9086;background:#22503f;color:inherit}
@@ -31,7 +31,7 @@ body{background:#16242f}
 canvas{touch-action:none}#views{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:99px;background:#0f1f2ae6;white-space:nowrap}
 #views button{border:0;border-radius:99px;background:#ffffff14}#views button.on{background:#e8c473;color:#14222c}
 </style>
-<form id="join"><h1>Trần Phú online room</h1>
+<form id="join"><h1>Lớp học 3D</h1>
 <input id="name" placeholder="Tên của bạn" required maxlength="30">
 <input id="room" placeholder="Mã phòng" required maxlength="30">
 <div class="roles"><label><input type="radio" name="role" value="s" checked>Học sinh</label><label><input type="radio" name="role" value="t">Giáo viên</label></div>
@@ -57,7 +57,7 @@ canvas{touch-action:none}#views{position:fixed;bottom:calc(76px + env(safe-area-
 <div id="tray" hidden><button>👍</button><button>❤️</button><button>😂</button><button>😮</button><button>👏</button><button>🎉</button></div>
 <div id="views" hidden><button data-v="board">Bảng</button><button data-v="class">Toàn cảnh</button><button data-v="me">Góc của tôi</button></div>
 <aside id="side" hidden>
-<div id="admin" hidden><div class="row"><span>Sĩ số tối đa</span><input id="limit" type="number" min="2" max="46" style="width:70px"></div>
+<div id="admin" hidden><div class="row"><span>Vào phòng</span><select id="access"><option value="open">Công khai</option><option value="review">Kiểm duyệt</option></select></div><div id="waiting"></div><div class="row"><span>Sĩ số tối đa</span><input id="limit" type="number" min="2" max="46" style="width:70px"></div>
 <div class="row"><span>Màu tường, sàn</span><input type="color" id="wall"><input type="color" id="floor"></div><div class="row"><span>Trang trí lớp</span><select id="deco"><option value="none">Không</option><option value="party">Tiệc</option><option value="noel">Giáng sinh</option><option value="tet">Tết</option></select></div></div>
 <div id="people"></div><hr><div id="log"></div>
 <form id="chat" class="row"><input id="text" placeholder="Nhắn tin" style="flex:1;min-width:0"><button>Gửi</button></form></aside>

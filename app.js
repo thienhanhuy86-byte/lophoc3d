@@ -325,6 +325,16 @@ function ui() {
   const self = state.users.find(u => u.id === me); if (!self) return;
   $('admin').hidden = $('share').hidden = !self.teacher;
   $('hand').classList.toggle('on', self.hand);
+  $('access').value = state.lobby ? 'review' : 'open';
+  $('panel').classList.toggle('on', state.pending.length > 0);
+  $('waiting').replaceChildren(...state.pending.map(p => {
+    const row = document.createElement('div'), n = document.createElement('span'); row.className = 'row';
+    n.textContent = p.name + ' đang chờ'; row.append(n);
+    for (const [t, text] of [['admit', 'Duyệt'], ['deny', 'Từ chối']]) {
+      const b = document.createElement('button'); b.textContent = text; b.onclick = () => send({ t, id: p.id }); row.append(b);
+    }
+    return row;
+  }));
   $('limit').value = state.limit; $('wall').value = state.wall; $('floor').value = state.floor;
   wallMat.color.set(state.wall); floorMat.color.set(state.floor);
   $('deco').value = state.deco || 'none'; decorate($('deco').value);
@@ -348,6 +358,7 @@ $('join').onsubmit = e => {
     if (m.t === 'welcome') { me = m.id; $('join').hidden = true; $('bar').hidden = false; view(false); }
     if (m.t === 'state') { state = m; ui(); draw(); aim(); }
     if (m.t === 'token') media(m).catch(x => alert('Lỗi kết nối âm thanh/hình: ' + x.message));
+    if (m.t === 'wait') $('err').textContent = 'Đang chờ giáo viên duyệt…';
     if (m.t === 'react') react(m);
     if (m.t === 'warn') alert(m.text);
     if (m.t === 'chat') $('log').append(`${m.name}: ${m.text}\n`);
@@ -364,6 +375,7 @@ $('leave').onclick = () => ws.close();
 $('hand').onclick = () => send({ t: 'hand' });
 $('panel').onclick = () => $('side').hidden = !$('side').hidden;
 $('color').onchange = $('item').onchange = () => send({ t: 'decor', color: $('color').value, item: $('item').value });
+$('access').onchange = () => send({ t: 'lobby', on: $('access').value === 'review' });
 $('limit').onchange = () => send({ t: 'limit', limit: $('limit').value });
 $('wall').onchange = $('floor').onchange = $('deco').onchange = () => send({ t: 'room', wall: $('wall').value, floor: $('floor').value, deco: $('deco').value });
 $('chat').onsubmit = e => { e.preventDefault(); if ($('text').value.trim()) send({ t: 'chat', text: $('text').value }); $('text').value = ''; };
